@@ -160,10 +160,20 @@ body[data-tab="is"] .filters .segs{display:none}
 .ed-sub{color:var(--ink-2);font-size:14.5px;margin:-8px 0 14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:12px;box-shadow:var(--shadow)}
 .sechead{font-size:12px;font-weight:700;color:var(--accent);margin:0 0 11px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
-.subhead{font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--accent);margin:20px 0 10px;padding-top:13px;border-top:1px solid var(--line)}
 label:empty{display:none}
-.bigdet{margin-top:20px;padding-top:13px;border-top:1px solid var(--line)}
-.bigdet>summary{font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--accent);margin-bottom:12px}
+.secbox{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
+.secbox>summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:700;letter-spacing:.03em;
+  color:var(--ink);display:flex;align-items:center;gap:9px;border-radius:9px}
+.secbox>summary::-webkit-details-marker{display:none}
+.secbox>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+  transform:rotate(-45deg);margin-left:2px;transition:transform .15s;flex:0 0 auto}
+.secbox[open]>summary::before{transform:rotate(45deg)}
+.secbox>summary:hover{background:var(--accent-soft)}
+.secbox[open]>summary{border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
+.secic{padding:13px 14px 15px}
+.secic .kg{background:var(--surface)}
+.secbox .chip,.secbox input,.secbox select,.secbox textarea{background:var(--surface)}
+.secbox .chip.on{background:var(--accent-soft)}
 .basikutu{margin-top:12px}
 .sechead .spacer{flex:1}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -1037,6 +1047,8 @@ function prep(d){
   if(!Array.isArray(d.anamnez.haftalik)) d.anamnez.haftalik=[];
   if(!Array.isArray(d.anamnez.fotolar)) d.anamnez.fotolar=[];
   if(!Array.isArray(d.anamnez.ilac_fotolar)) d.anamnez.ilac_fotolar=[];
+  if(!Array.isArray(d.anamnez.tedavi_fotolar)) d.anamnez.tedavi_fotolar=[];
+  if(!Array.isArray(d.anamnez.basi_fotolar)) d.anamnez.basi_fotolar=[];
   [d.anamnez].concat(d.anamnez.haftalik).forEach(function(r){
     if(r.gaita===undefined && ESKI_IG[r.idrar]){ var m=ESKI_IG[r.idrar]; r.idrar=m[0]; r.gaita=m[1]; }
   });
@@ -1629,11 +1641,13 @@ function renderEditor(keepScroll){
   g2.appendChild(field("Hikaye","hikaye","textarea",{a:1,cls:"full",rows:5}));
   g2.appendChild(field("Özgeçmiş","ozgecmis","textarea",{a:1,cls:"half",rows:2}));
   g2.appendChild(field("Soygeçmiş","soygecmis","textarea",{a:1,cls:"half",rows:2}));
-  g2.appendChild(field("İlaçlar","tedavi","textarea",{cls:"full",rows:3}));
-  var ifw=document.createElement("div"); ifw.style.gridColumn="1/-1";
-  var ifl=document.createElement("label"); ifl.textContent="İlaç fotoğrafları (tedavi kartı, reçete)"; ifw.appendChild(ifl);
-  ifw.appendChild(fotoBlok(draft.id,"ilac_fotolar",draft.anamnez.ilac_fotolar,true));
-  g2.appendChild(ifw);
+  var ilw=document.createElement("div"); ilw.className="half";
+  ilw.appendChild(field("İlaçlar","tedavi","textarea",{cls:"",rows:4}));
+  ilw.appendChild(fotoBlok(draft.id,"ilac_fotolar",draft.anamnez.ilac_fotolar,true));
+  var tkw=document.createElement("div"); tkw.className="half";
+  var tkl=document.createElement("label"); tkl.textContent="Tedavi kartı"; tkw.appendChild(tkl);
+  tkw.appendChild(fotoBlok(draft.id,"tedavi_fotolar",draft.anamnez.tedavi_fotolar,true));
+  g2.appendChild(ilw); g2.appendChild(tkw);
   c2.appendChild(g2); wrap.appendChild(c2);
 
   /* muayene */
@@ -1705,10 +1719,18 @@ function renderEditor(keepScroll){
   });
   c3.appendChild(tb2);
 
-  var alt=function(baslik){ var h=document.createElement("div"); h.className="subhead"; h.textContent=baslik; c3.appendChild(h); return h; };
+  var secAcik=function(id,vars){ try{ var v=localStorage.getItem("sl_sec_"+id); return v===null?vars:v==="1"; }catch(e){ return vars; } };
+  var alt=function(id,baslik,vars){
+    var d=document.createElement("details"); d.className="secbox"; d.open=secAcik(id,vars!==false);
+    var sm2=document.createElement("summary"); sm2.textContent=baslik; d.appendChild(sm2);
+    var ic=document.createElement("div"); ic.className="secic"; d.appendChild(ic);
+    d.addEventListener("toggle",function(){ try{ localStorage.setItem("sl_sec_"+id,d.open?"1":"0"); }catch(e){} });
+    c3.appendChild(d);
+    return ic;
+  };
 
   /* --- genel durum --- */
-  alt("GENEL DURUM");
+  var b1=alt("genel","GENEL DURUM");
   var g4=grid();
   g4.appendChild(field("Bilinç","bilinc","combo",M({cls:"full",list:BILINC,ph:"Seç ya da yaz"})));
   var idW=field("İdrar","idrar","combo",M({cls:"half",list:IDRAR,ph:"Seç ya da yaz"}));
@@ -1720,74 +1742,68 @@ function renderEditor(keepScroll){
     var tg=function(){ tkW.style.display=/TAK/i.test(inp.value)?"":"none"; };
     inp.addEventListener("input",tg); tg();
   })();
-  c3.appendChild(g4);
+  b1.appendChild(g4);
 
   /* --- ağrı --- */
-  alt("AĞRI — VAS");
+  var b2=alt("agri","AĞRI — VAS");
   var v=g3();
   v.appendChild(field("İstirahat","vas_ist","number",M({max:10})));
   v.appendChild(field("Hareket","vas_har","number",M({max:10})));
   v.appendChild(field("Gece","vas_gece","number",M({max:10})));
-  c3.appendChild(v);
+  b2.appendChild(v);
 
   /* --- eklem hareket açıklığı --- */
-  alt("EKLEM HAREKET AÇIKLIĞI");
+  var b3=alt("rom","EKLEM HAREKET AÇIKLIĞI");
   var g5=grid();
   g5.appendChild(field("Genel değerlendirme","eha","textarea",M({cls:"full",rows:2,ph:"Açık, ROM sonu ağrılı"})));
-  c3.appendChild(g5);
-  c3.appendChild(romBlock(rec,prev));
+  b3.appendChild(g5);
+  b3.appendChild(romBlock(rec,prev));
 
   /* --- kas gücü --- */
-  alt("KAS GÜCÜ");
+  var b4=alt("kas","KAS GÜCÜ");
   var g5a=grid();
   g5a.appendChild(field("Genel değerlendirme","kas","textarea",M({cls:"full",rows:2,ph:"Tam / Harici tam 5/5"})));
-  c3.appendChild(g5a);
-  c3.appendChild(kgBlock(rec,prev));
+  b4.appendChild(g5a);
+  b4.appendChild(kgBlock(rec,prev));
 
   /* --- özel testler --- */
-  alt("ÖZEL TESTLER");
+  var b5=alt("ozel","ÖZEL TESTLER");
   var g5b=grid();
   g5b.appendChild(field("","ozel_test","textarea",M({cls:"full",rows:3,grow:1,ph:"Şablondan ekle ya da yaz: DBK: -/-"})));
-  c3.appendChild(g5b);
+  b5.appendChild(g5b);
 
   /* --- duyu ve refleksler --- */
-  alt("DUYU VE REFLEKSLER");
+  var b6=alt("duyu","DUYU VE REFLEKSLER");
   var r=grid();
   r.appendChild(field("Duyu","duyu","combo",M({cls:"half",list:DUYU_SEC,ph:"Seç ya da yaz"})));
   r.appendChild(field("DTR","dtr","combo",M({cls:"half",list:DTR_SEC,ph:"Seç ya da yaz"})));
-  c3.appendChild(r);
+  b6.appendChild(r);
   var r2=grid(); r2.style.marginTop="10px";
   r2.appendChild(field("Babinski (sağ/sol)","babinski","pm",M({cls:"half",pm:[["-","−","negatif"],["L","L","lakayt"],["+","+","pozitif"]]})));
   r2.appendChild(field("Hoffmann (sağ/sol)","hoffmann","pm",M({cls:"half"})));
-  c3.appendChild(r2);
+  b6.appendChild(r2);
 
   var noro=noroGerekli(rec);
 
   /* --- spastisite (yalnız nörolojik hastalarda) --- */
   if(noro){
-    alt("SPASTİSİTE");
-    c3.appendChild(spastBlock(rec,prev));
+    alt("spast","SPASTİSİTE").appendChild(spastBlock(rec,prev));
   }
 
   /* --- fonksiyonel durum --- */
-  alt("FONKSİYONEL DURUM");
+  var b7=alt("fonk","FONKSİYONEL DURUM");
   var g6=grid();
   if(noro) g6.appendChild(field("Yutma değerlendirmesi","yutma","combo",M({cls:"half",list:YUTMA,ph:"Seç ya da yaz"})));
   g6.appendChild(field("Fonksiyonel durum","fonk","combo",M({cls:noro?"half":"full",list:FONK,ph:"Seç ya da yaz"})));
   g6.appendChild(field("FAS","fas","select",M({list:FAS})));
   g6.appendChild(field("GYA","gya","select",M({list:GYA})));
   g6.appendChild(field("GYA notu","gya_not","text",M({cls:"half",ph:"Uzun süre yürümekte zorlanıyor…"})));
-  c3.appendChild(g6);
+  b7.appendChild(g6);
 
   /* --- nörolojik rehabilitasyon (açılır) --- */
   if(noro){
-  var det=document.createElement("details"); det.className="neuro bigdet";
-  if(neuroOpen) det.open=true;
-  det.addEventListener("toggle",function(){ neuroOpen=det.open; });
   var dolu=[rec.brunnstrom,rec.oturma_kisa,rec.oturma_uzun,rec.mkf,rec.basi].filter(function(x){ return normv(x); }).length;
-  var sm=document.createElement("summary");
-  sm.textContent="NÖROLOJİK REHABİLİTASYON"+(dolu?" ("+dolu+" bulgu)":"");
-  det.appendChild(sm);
+  var det=alt("noro","NÖROLOJİK REHABİLİTASYON"+(dolu?" ("+dolu+" bulgu)":""),false);
   var g7=grid();
   g7.appendChild(field("Brunnstrom evresi","brunnstrom","brun",M({cls:"full"})));
   g7.appendChild(field("Kısa oturma","oturma_kisa","combo",M({cls:"half",list:["Var","Yok"],ph:"Seç ya da yaz"})));
@@ -1802,21 +1818,23 @@ function renderEditor(keepScroll){
   var bsW=field("Durum","basi","combo",M({cls:"half",list:["Yok","Var"],ph:"Seç ya da yaz"}));
   var bbW=field("Bölge","basi_bolge","text",M({cls:"half",ph:"Sakrum, topuk…"}));
   var beW=field("Evre","basi_evre","combo",M({cls:"full",list:BASI_EVRE,ph:"Seç ya da yaz"}));
-  bg.appendChild(bsW); bg.appendChild(bbW); bg.appendChild(beW);
+  var bfw=document.createElement("div"); bfw.style.gridColumn="1/-1";
+  var bfl=document.createElement("label"); bfl.textContent="Bası yarası fotoğrafları"; bfw.appendChild(bfl);
+  bfw.appendChild(fotoBlok(draft.id,"basi_fotolar",draft.anamnez.basi_fotolar,true));
+  bg.appendChild(bsW); bg.appendChild(bbW); bg.appendChild(beW); bg.appendChild(bfw);
   (function(){
     var inp=bsW.querySelector('[data-f="basi"]');
-    var tg=function(){ var v=/var/i.test(inp.value); bbW.style.display=v?"":"none"; beW.style.display=v?"":"none"; };
+    var tg=function(){ var v=/var/i.test(inp.value); bbW.style.display=v?"":"none"; beW.style.display=v?"":"none"; bfw.style.display=v?"":"none"; };
     inp.addEventListener("input",tg); tg();
   })();
   bk.appendChild(bg); det.appendChild(bk);
-  c3.appendChild(det);
   }
 
   /* --- diğer --- */
-  alt("DİĞER BULGULAR");
+  var b9=alt("diger","DİĞER BULGULAR");
   var g8=grid();
   g8.appendChild(field("","diger","textarea",M({cls:"full",rows:2})));
-  c3.appendChild(g8);
+  b9.appendChild(g8);
   wrap.appendChild(c3);
 
   /* görüntüleme */
@@ -2193,7 +2211,7 @@ function queueSave(now){
 function removeRow(){
   if(!draft) return;
   if(!confirm("Bu hasta kaydı silinsin mi? Geri alınamaz.")) return;
-  var id=draft.id, fp=(draft.anamnez.fotolar||[]).concat(draft.anamnez.ilac_fotolar||[]).map(function(f){ return f.p; });
+  var id=draft.id, fp=["fotolar","ilac_fotolar","tedavi_fotolar","basi_fotolar"].reduce(function(a,k){ return a.concat(draft.anamnez[k]||[]); },[]).map(function(f){ return f.p; });
   if(fp.length && navigator.onLine){ try{ sb.storage.from(BUCKET).remove(fp); }catch(e){} }
   rows=rows.filter(function(n){ return n.id!==id; }); cacheSet(rows);
   obPush({op:"delete",id:id,ts:Date.now()});
@@ -2289,11 +2307,16 @@ function renderVizit(keep){
   var oz=[a.ozgecmis?"Özgeçmiş: "+a.ozgecmis:"",a.soygecmis?"Soygeçmiş: "+a.soygecmis:""].filter(Boolean).join("\n");
   sec("ÖZGEÇMİŞ / SOYGEÇMİŞ",oz);
   var ifz=(A(n).ilac_fotolar||[]);
-  if(n.tedavi || ifz.length){
+  if(n.tedavi || ifz.length || (A(n).tedavi_fotolar||[]).length){
     var si2=document.createElement("section");
     var ti2=document.createElement("h3"); ti2.textContent="İLAÇLAR"; si2.appendChild(ti2);
     if(n.tedavi){ var pi2=document.createElement("p"); pi2.textContent=n.tedavi; si2.appendChild(pi2); }
     if(ifz.length) si2.appendChild(fotoBlok(n.id,"ilac_fotolar",ifz,false));
+    var tkz=(A(n).tedavi_fotolar||[]);
+    if(tkz.length){
+      var tl2=document.createElement("h3"); tl2.textContent="TEDAVİ KARTI"; tl2.style.marginTop="10px"; si2.appendChild(tl2);
+      si2.appendChild(fotoBlok(n.id,"tedavi_fotolar",tkz,false));
+    }
     w.appendChild(si2);
   }
 
