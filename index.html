@@ -142,9 +142,17 @@ body[data-tab="is"] .filters .segs{display:none}
 .pmseg button+button{border-left:1px solid var(--line-2)}
 .pmseg button.on{background:var(--accent);color:var(--accent-ink)}
 .pmslash{font-size:22px;color:var(--ink-3);padding-bottom:5px}
-.pmval{margin-left:auto;font-size:17px;font-weight:700;padding-bottom:7px;letter-spacing:.04em}
+.brun{display:flex;gap:8px;flex-wrap:wrap}
+.spastdet{margin-top:12px}
+.tpllbl.wide{min-width:92px}
+.spastrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.spastrow .kgname{flex:1;min-width:150px;margin:0}
+.spastrow .kgcells{flex:0 0 auto}
+.spastrow .prevhint{width:100%}
+.brun .kgcell select{width:92px}
 .changed .pmseg{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 .combo{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.pm{margin-top:2px}
 .isbtn{border-color:var(--accent);color:var(--accent);font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .isbtn .cnt{min-width:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#fff;font-size:12px;line-height:20px;text-align:center}
 @keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
@@ -419,13 +427,29 @@ var SUPABASE_ANON_KEY = "sb_publishable_q4tSNrO2uMxRaeP04XJpFQ_k_mfxpTY";
 var $ = function(i){ return document.getElementById(i); };
 var sb=null, user=null, rows=[], currentId=null, draft=null, isNew=false;
 var saveTimer=null, signUpMode=false, durumFilt="yatan", vizitIdx=0, lastErr="", tab="hasta", vNote={}, selRec=0, neuroOpen=false, showTable=false;
-var ertele={editor:null,liste:false,vizit:false}, refocus=null, urlCache={};
+var ertele={editor:null,liste:false,vizit:false}, refocus=null, urlCache={}, spastOpen=false, spastTaraf="Sağ";
 var CK="", OK_="";
 
 /* ---------- form tanımı ---------- */
 var IDRAR   = ["Spontan","Sondalı","TAK"];
 var TAKSIK  = ["4×1","5×1","6×1"];
 var GAITA   = ["Kontinan","Bezli","İnkontinan"];
+var BILINC  = ["Açık, oryante, koopere","Oryantasyon kısıtlı","Kooperasyon kısıtlı","Konfüze","Somnolan","Koma"];
+var DTR_SEC = ["Doğal","Normoaktif","Hipoaktif","Hiperaktif","Alınamıyor"];
+var DUYU_SEC= ["Duyu defisiti yok","Hipoestezi","Anestezi","Parestezi"];
+var SPAST   = ["Yok","MAS 1","MAS 1+","MAS 2","MAS 3","MAS 4"];
+var MKF_SEC = ["Ağrısız","Ağrılı"];
+var YUTMA   = ["Doğal","Disfaji","Aspirasyon riski","NG ile besleniyor","PEG ile besleniyor"];
+var BASI_EVRE=["Evre 1","Evre 2","Evre 3","Evre 4","Evrelendirilemeyen","Derin doku hasarı"];
+var BRUN    = ["","1","2","3","4","5","6","7"];
+var MAS     = ["0","1","1+","2","3","4"];
+/* spastisitenin en sık tuttuğu kaslar (inme sonrası tipik paternler) */
+var SPAST_KAS=[
+  ["Üst ekstremite",["Pektoralis majör","Subskapularis","Latissimus dorsi","Biseps brakii","Brakialis","Brakioradialis",
+    "Pronator teres","Fleksör karpi radialis","Fleksör karpi ulnaris","FDS","FDP","Fleksör pollisis longus","Adduktor pollisis","İnterosseöz kaslar"]],
+  ["Alt ekstremite",["Kalça adduktörleri","İliopsoas","Rektus femoris","Hamstringler","Kuadriseps",
+    "Gastroknemius","Soleus","Tibialis posterior","Fleksör digitorum longus","Fleksör hallusis longus","Ekstansör hallusis longus"]]
+];
 /* eski birleşik "idrar-gaita" değerlerini ayır */
 var ESKI_IG = {"Kontinan":["Spontan","Kontinan"],"İnkontinan":["İnkontinan","İnkontinan"],"Üriner kateter":["Sondalı",""],"Aralıklı kateterizasyon":["TAK",""],"Bez":["Bezli","Bezli"]};
 var FONK    = ["","Yatak seviyesinde","Tekerlekli sandalye","Yardımla ambule","Yardımcı cihazla ambule","Bağımsız ambule"];
@@ -436,16 +460,16 @@ var VARYOK  = ["","Var","Yok"];
 /* kopyalama ve vizit özeti için muayene sırası */
 var MUAYENE = [
   ["bilinc","BİLİNÇ"],["_idrar","İDRAR"],["gaita","GAİTA"],["_vas","VAS"],["eha","ROM"],["_rom",""],["kas","KAS GÜCÜ"],["_kg",""],
-  ["ozel_test",""],["_refleks","REFLEKS"],["duyu","DUYU"],["spastisite","SPASTİSİTE"],["brunnstrom","BRUNNSTROM"],
-  ["_oturma","OTURMA DENGESİ"],["mkf","MKF SIKMA"],["basi","BASI YARASI"],["fas","FAS"],["fonk","FONKSİYONEL DURUM"],
+  ["ozel_test",""],["_refleks","REFLEKS"],["duyu","DUYU"],["spastisite","SPASTİSİTE"],["_spast_kas",""],["brunnstrom","BRUNNSTROM"],
+  ["_oturma","OTURMA DENGESİ"],["mkf","MKF SIKMA"],["_basi","BASI YARASI"],["yutma","YUTMA DEĞERLENDİRMESİ"],["fas","FAS"],["fonk","FONKSİYONEL DURUM"],
   ["_gya","GÜNLÜK YAŞAM AKTİVİTELERİ"],["diger","DİĞER"]
 ];
 /* bir değerlendirme kaydındaki alanlar (başvuru ve her hafta aynı yapıda) */
 var MKEYS=["bilinc","idrar","tak","gaita","vas_ist","vas_har","vas_gece","eha","rom","kas","kg","ozel_test","dtr","babinski","hoffmann","duyu",
-  "spastisite","brunnstrom","oturma_kisa","oturma_uzun","mkf","basi","fas","fonk","gya","gya_not","diger"];
+  "spastisite","brunnstrom","oturma_kisa","oturma_uzun","mkf","basi","basi_bolge","basi_evre","yutma","spast_kas","fas","fonk","gya","gya_not","diger"];
 var LBL={bilinc:"Bilinç",idrar:"İdrar",tak:"TAK sıklığı",gaita:"Gaita",vas_ist:"VAS istirahat",vas_har:"VAS hareket",vas_gece:"VAS gece",eha:"ROM",
   kas:"Kas gücü",dtr:"DTR",babinski:"Babinski",hoffmann:"Hoffmann",duyu:"Duyu",spastisite:"Spastisite",brunnstrom:"Brunnstrom",
-  oturma_kisa:"Kısa oturma",oturma_uzun:"Uzun oturma",mkf:"MKF",basi:"Bası yarası",fas:"FAS",fonk:"Fonksiyonel durum",
+  oturma_kisa:"Kısa oturma",oturma_uzun:"Uzun oturma",mkf:"MKF",basi:"Bası yarası",basi_bolge:"Bası yarası bölge",basi_evre:"Bası yarası evre",yutma:"Yutma",fas:"FAS",fonk:"Fonksiyonel durum",
   gya:"GYA",gya_not:"GYA notu",diger:"Diğer"};
 var SIDES=[["sag","Sağ","SAĞ"],["sol","Sol","SOL"]];
 var KG_SEG=[
@@ -722,6 +746,16 @@ function kgPairs(rec){
   });
   return out;
 }
+function spastPairs(rec){
+  var out=[], liste=(rec&&rec.spast_kas)||[];
+  if(!Array.isArray(liste)) return out;
+  [["Sağ","SAĞ"],["Sol","SOL"]].forEach(function(sd){
+    var p=liste.filter(function(x){ return x.t===sd[0]; })
+               .map(function(x){ return x.k+" MAS "+(x.d||"1"); });
+    if(p.length) out.push(["SPASTİK KASLAR ("+sd[1]+")",p.join("; ")]);
+  });
+  return out;
+}
 function romPairs(rec){
   var out=[], rm=(rec&&rec.rom)||{};
   ROM_ORTA.forEach(function(sg){
@@ -754,8 +788,13 @@ function flatRec(r){
         sg[2].forEach(function(m){ out.push([sd[1]+" "+sg[1].toLocaleLowerCase("tr")+" "+m[0],normv(v[m[0]]||m[1])]); }); }); });
       return;
     }
+    if(k==="spast_kas"){
+      (Array.isArray(r.spast_kas)?r.spast_kas:[]).forEach(function(x){ out.push([x.t+" "+x.k+" (MAS)",normv(x.d)]); });
+      return;
+    }
     if(k==="ozel_test"){ var lm=lineMap(r.ozel_test); lm.o.forEach(function(x){ out.push([x,lm.m[x]]); }); return; }
     if(k==="tak" && !/TAK/i.test(normv(r.idrar))) return;
+    if((k==="basi_bolge"||k==="basi_evre") && !/var/i.test(normv(r.basi))) return;
     out.push([LBL[k]||k,normv(r[k])]);
   });
   return out;
@@ -1040,6 +1079,7 @@ function field(label,key,type,opts){
   w.appendChild(l); w.appendChild(el);
   if(type==="pm") w.appendChild(pmUI(el,opts.pm));
   if(type==="combo") w.appendChild(comboUI(el,opts.list||[]));
+  if(type==="brun"){ el.type="hidden"; w.appendChild(brunUI(el)); }
   if(hint){ w.appendChild(hint); upd(); } return w;
 }
 function card(title){
@@ -1098,12 +1138,10 @@ function pmUI(el,secenekler){
   var SEC=secenekler||[["-","−","negatif"],["+","+","pozitif"]];
   var box=document.createElement("div"); box.className="pm";
   var parca=function(){ var p=String(el.value||"").replace(/−/g,"-").split("/"); return [(p[0]||"").trim(),(p[1]||"").trim()]; };
-  var goster=document.createElement("span"); goster.className="pmval";
   var butonlar=[];
   var yenile=function(){
     var p=parca();
     butonlar.forEach(function(b){ b.el.classList.toggle("on",p[b.i]===b.v); b.el.setAttribute("aria-pressed",p[b.i]===b.v?"true":"false"); });
-    goster.textContent=el.value?el.value.replace(/-/g,"−"):"—";
   };
   [["Sağ",0],["Sol",1]].forEach(function(sd,idx){
     var g=document.createElement("div"); g.className="pmside";
@@ -1121,8 +1159,27 @@ function pmUI(el,secenekler){
     g.appendChild(seg); box.appendChild(g);
     if(idx===0){ var sl=document.createElement("span"); sl.className="pmslash"; sl.textContent="/"; box.appendChild(sl); }
   });
-  box.appendChild(goster);
   yenile();
+  return box;
+}
+/* Brunnstrom: üç küçük evre seçici, tek metin olarak saklanır */
+function brunUI(el){
+  var box=document.createElement("div"); box.className="brun";
+  var oku=function(h){ var m=String(el.value||"").match(new RegExp(h+"\\s*:\\s*([0-9]?)")); return m?m[1]:""; };
+  var alanlar=[["Ü","Üst ekstremite"],["E","El"],["A","Alt ekstremite"]], secler={};
+  var yaz=function(){
+    var d=alanlar.map(function(a){ return a[0]+":"+(secler[a[0]].value||""); });
+    el.value=alanlar.some(function(a){ return secler[a[0]].value; })?d.join(" "):"";
+    el.dispatchEvent(new Event("input"));
+  };
+  alanlar.forEach(function(a){
+    var c=document.createElement("label"); c.className="kgcell";
+    var t=document.createElement("span"); t.textContent=a[1];
+    var sel=document.createElement("select");
+    BRUN.forEach(function(v){ var o=document.createElement("option"); o.value=v; o.textContent=v===""?"—":v; sel.appendChild(o); });
+    sel.value=oku(a[0]); sel.onchange=yaz; secler[a[0]]=sel;
+    c.appendChild(t); c.appendChild(sel); box.appendChild(c);
+  });
   return box;
 }
 /* hazır seçenekler + serbest yazı */
@@ -1138,6 +1195,82 @@ function comboUI(el,list){
   el.addEventListener("input",yenile);
   yenile();
   return box;
+}
+function spastBlock(rec,prev){
+  if(!Array.isArray(rec.spast_kas)) rec.spast_kas=[];
+  var det=document.createElement("details"); det.className="neuro spastdet";
+  if(spastOpen||rec.spast_kas.length) det.open=true;
+  det.addEventListener("toggle",function(){ spastOpen=det.open; });
+  var sm=document.createElement("summary");
+  sm.textContent="Spastik kaslar"+(rec.spast_kas.length?" ("+rec.spast_kas.length+")":"");
+  det.appendChild(sm);
+
+  var bul=function(t,k){ for(var i=0;i<rec.spast_kas.length;i++){ if(rec.spast_kas[i].t===t&&rec.spast_kas[i].k===k) return i; } return -1; };
+  var tarafSec=document.createElement("div"); tarafSec.className="kgchips";
+  var tl=document.createElement("span"); tl.className="tpllbl"; tl.textContent="Taraf"; tarafSec.appendChild(tl);
+  ["Sağ","Sol"].forEach(function(t){
+    var b=document.createElement("button"); b.type="button"; b.className="chip sm"+(spastTaraf===t?" on":""); b.textContent=t;
+    b.onclick=function(){ spastTaraf=t; renderEditor(true); };
+    tarafSec.appendChild(b);
+  });
+  det.appendChild(tarafSec);
+
+  SPAST_KAS.forEach(function(grp){
+    var row=document.createElement("div"); row.className="kgchips";
+    var l=document.createElement("span"); l.className="tpllbl wide"; l.textContent=grp[0]; row.appendChild(l);
+    grp[1].forEach(function(kas){
+      var i=bul(spastTaraf,kas);
+      var b=document.createElement("button"); b.type="button"; b.className="chip sm"+(i>=0?" on":""); b.textContent=kas;
+      b.onclick=function(){
+        var j=bul(spastTaraf,kas);
+        if(j>=0){ if(!confirm(spastTaraf+" "+kas+" listeden çıkarılsın mı?")) return; rec.spast_kas.splice(j,1); }
+        else rec.spast_kas.push({t:spastTaraf,k:kas,d:"1"});
+        queueSave(true); renderEditor(true);
+      };
+      row.appendChild(b);
+    });
+    det.appendChild(row);
+  });
+
+  var ek=document.createElement("div"); ek.className="addline";
+  var ei=document.createElement("input"); ei.type="text"; ei.placeholder="Listede olmayan kas…"; ei.id="spastAddInput";
+  var eb=document.createElement("button"); eb.className="btn sm"; eb.textContent="Ekle";
+  var ekle=function(){
+    var v=ei.value.trim(); if(!v) return;
+    if(bul(spastTaraf,v)<0) rec.spast_kas.push({t:spastTaraf,k:v,d:"1"});
+    ei.value=""; queueSave(true); renderEditor(true);
+    var x=$("spastAddInput"); if(x) x.focus({preventScroll:true});
+  };
+  eb.onclick=ekle; ei.addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); ekle(); } });
+  ek.appendChild(ei); ek.appendChild(eb); det.appendChild(ek);
+
+  if(rec.spast_kas.length){
+    var liste=document.createElement("div"); liste.className="kg"; liste.style.marginTop="10px";
+    var bh=document.createElement("div"); bh.className="kghead"; bh.textContent="Seçilen kaslar — MAS derecesi"; liste.appendChild(bh);
+    rec.spast_kas.forEach(function(x,i){
+      var row=document.createElement("div"); row.className="kgrow spastrow";
+      var nm=document.createElement("div"); nm.className="kgname"; nm.textContent=x.t+" "+x.k;
+      var cells=document.createElement("div"); cells.className="kgcells";
+      var c=document.createElement("label"); c.className="kgcell";
+      var t=document.createElement("span"); t.textContent="MAS";
+      var sel=document.createElement("select");
+      MAS.forEach(function(v){ var o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); });
+      sel.value=x.d||"1";
+      var pk=null;
+      if(prev && Array.isArray(prev.spast_kas)) prev.spast_kas.forEach(function(y){ if(y.t===x.t&&y.k===x.k) pk=y.d; });
+      var ph=document.createElement("div"); ph.className="prevhint";
+      var mark=function(){ c.classList.toggle("changed", pk!==null && normv(pk)!==normv(sel.value)); ph.textContent=(pk!==null&&normv(pk)!==normv(sel.value))?"Önceki: MAS "+pk:""; };
+      mark();
+      sel.onchange=function(){ rec.spast_kas[i].d=sel.value; mark(); queueSave(); };
+      c.appendChild(t); c.appendChild(sel); cells.appendChild(c);
+      var sil=document.createElement("button"); sil.type="button"; sil.className="idel"; sil.textContent="Sil";
+      sil.onclick=function(){ if(!confirm(x.t+" "+x.k+" listeden çıkarılsın mı?")) return; rec.spast_kas.splice(i,1); queueSave(true); renderEditor(true); };
+      row.appendChild(nm); row.appendChild(cells); row.appendChild(sil); row.appendChild(ph);
+      liste.appendChild(row);
+    });
+    det.appendChild(liste);
+  }
+  return det;
 }
 function romBlock(rec,prev){
   if(!rec.rom||typeof rec.rom!=="object") rec.rom={};
@@ -1512,7 +1645,7 @@ function renderEditor(keepScroll){
   c3.appendChild(tb2);
 
   var g4=grid();
-  g4.appendChild(field("Bilinç","bilinc","text",M({cls:"full"})));
+  g4.appendChild(field("Bilinç","bilinc","combo",M({cls:"half",list:BILINC,ph:"Seç ya da yaz"})));
   var idW=field("İdrar","idrar","combo",M({cls:"half",list:IDRAR,ph:"Seç ya da yaz"}));
   var tkW=field("TAK sıklığı","tak","combo",M({cls:"half",list:TAKSIK,ph:"ör. 6×1"}));
   var gtW=field("Gaita","gaita","combo",M({cls:"half",list:GAITA,ph:"Seç ya da yaz"}));
@@ -1542,30 +1675,43 @@ function renderEditor(keepScroll){
   c3.appendChild(g5b);
 
   var r=grid(); r.style.marginTop="10px";
-  r.appendChild(field("DTR","dtr","text",M({cls:"full",ph:"Doğal"})));
-  r.appendChild(field("Babinski (sağ/sol)","babinski","pm",M({cls:"half",pm:[["-","−","negatif"],["L","L","lakayt"],["+","+","pozitif"]]})));
-  r.appendChild(field("Hoffmann (sağ/sol)","hoffmann","pm",M({cls:"half"})));
+  r.appendChild(field("DTR","dtr","combo",M({cls:"half",list:DTR_SEC,ph:"Seç ya da yaz"})));
+  r.appendChild(field("Duyu","duyu","combo",M({cls:"half",list:DUYU_SEC,ph:"Seç ya da yaz"})));
   c3.appendChild(r);
 
+  var r2=grid(); r2.style.marginTop="10px";
+  r2.appendChild(field("Babinski (sağ/sol)","babinski","pm",M({cls:"half",pm:[["-","−","negatif"],["L","L","lakayt"],["+","+","pozitif"]]})));
+  r2.appendChild(field("Hoffmann (sağ/sol)","hoffmann","pm",M({cls:"half"})));
+  c3.appendChild(r2);
+
   var g6=grid(); g6.style.marginTop="10px";
-  g6.appendChild(field("Duyu","duyu","text",M({cls:"half",ph:"Duyu defisiti yok"})));
-  g6.appendChild(field("Spastisite","spastisite","text",M({cls:"half",ph:"Yok / MAS"})));
-  g6.appendChild(field("Fonksiyonel durum","fonk","combo",M({cls:"full",list:FONK,ph:"Aşağıdan seç ya da kendin yaz"})));
+  g6.appendChild(field("Spastisite","spastisite","combo",M({cls:"half",list:SPAST,ph:"Seç ya da yaz"})));
+  g6.appendChild(field("Fonksiyonel durum","fonk","combo",M({cls:"half",list:FONK,ph:"Seç ya da yaz"})));
+  g6.appendChild(field("Yutma değerlendirmesi","yutma","combo",M({cls:"half",list:YUTMA,ph:"Seç ya da yaz"})));
   g6.appendChild(field("FAS","fas","select",M({list:FAS})));
   g6.appendChild(field("GYA","gya","select",M({list:GYA})));
   g6.appendChild(field("GYA notu","gya_not","text",M({cls:"full",ph:"Uzun süre yürümekte zorlanıyor…"})));
   c3.appendChild(g6);
+  c3.appendChild(spastBlock(rec,prev));
 
   var det=document.createElement("details"); det.className="neuro";
-  if(neuroOpen||rec.brunnstrom||rec.oturma_kisa||rec.oturma_uzun||rec.mkf||rec.basi) det.open=true;
+  if(neuroOpen||rec.brunnstrom||rec.oturma_kisa||rec.oturma_uzun||rec.mkf||rec.basi||rec.yutma) det.open=true;
   det.addEventListener("toggle",function(){ neuroOpen=det.open; });
   var sm=document.createElement("summary"); sm.textContent="Nörolojik rehabilitasyon"; det.appendChild(sm);
   var g7=grid();
-  g7.appendChild(field("Brunnstrom","brunnstrom","text",M({cls:"half",ph:"Ü:  E:  A:"})));
-  g7.appendChild(field("Kısa oturma","oturma_kisa","select",M({list:VARYOK})));
-  g7.appendChild(field("Uzun oturma","oturma_uzun","select",M({list:VARYOK})));
-  g7.appendChild(field("MKF sıkma","mkf","text",M({cls:"half"})));
-  g7.appendChild(field("Bası yarası","basi","text",M({cls:"half",ph:"Yok"})));
+  g7.appendChild(field("Brunnstrom evresi","brunnstrom","brun",M({cls:"full"})));
+  g7.appendChild(field("Kısa oturma","oturma_kisa","combo",M({cls:"half",list:["Var","Yok"],ph:"Seç ya da yaz"})));
+  g7.appendChild(field("Uzun oturma","oturma_uzun","combo",M({cls:"half",list:["Var","Yok"],ph:"Seç ya da yaz"})));
+  g7.appendChild(field("MKF sıkma","mkf","combo",M({cls:"half",list:MKF_SEC,ph:"Seç ya da yaz"})));
+  var bsW=field("Bası yarası","basi","combo",M({cls:"half",list:["Yok","Var"],ph:"Seç ya da yaz"}));
+  var bbW=field("Bası yarası bölgesi","basi_bolge","text",M({cls:"half",ph:"Sakrum, topuk…"}));
+  var beW=field("Bası yarası evresi","basi_evre","combo",M({cls:"half",list:BASI_EVRE,ph:"Seç ya da yaz"}));
+  g7.appendChild(bsW); g7.appendChild(bbW); g7.appendChild(beW);
+  (function(){
+    var inp=bsW.querySelector('[data-f="basi"]');
+    var tg=function(){ var v=/var/i.test(inp.value); bbW.style.display=v?"":"none"; beW.style.display=v?"":"none"; };
+    inp.addEventListener("input",tg); tg();
+  })();
   det.appendChild(g7); c3.appendChild(det);
 
   var g8=grid(); g8.style.marginTop="10px";
@@ -1649,6 +1795,7 @@ function muayeneSatirlari(a){
   a=a||{}; var out=[];
   MUAYENE.forEach(function(m){
     var k=m[0], lab=m[1], v="";
+    if(k==="_spast_kas"){ spastPairs(a).forEach(function(p){ out.push(p); }); return; }
     if(k==="_rom"){ romPairs(a).forEach(function(p){ out.push(p); }); return; }
     if(k==="_kg"){ kgPairs(a).forEach(function(p){ out.push(p); }); return; }
     if(k==="ozel_test"){
@@ -1672,6 +1819,9 @@ function muayeneSatirlari(a){
     }else if(k==="_oturma"){
       var o=[]; if(a.oturma_kisa) o.push("KISA OTURMA: "+a.oturma_kisa); if(a.oturma_uzun) o.push("UZUN OTURMA: "+a.oturma_uzun);
       v=o.join("  ");
+    }else if(k==="_basi"){
+      v=normv(a.basi);
+      if(/var/i.test(v)){ var ek=[normv(a.basi_bolge),normv(a.basi_evre)].filter(Boolean).join(", "); if(ek) v=v+" — "+ek; }
     }else if(k==="_gya"){
       v=[a.gya,a.gya_not].filter(Boolean).join(" — ");
     }else{ v=a[k]; }
