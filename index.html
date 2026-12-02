@@ -162,25 +162,25 @@ body[data-tab="is"] .filters .segs{display:none}
 .sechead{font-size:12px;font-weight:700;color:var(--accent);margin:0 0 11px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
 label:empty{display:none}
 .secbox{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
-.secbox>summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:700;letter-spacing:.03em;
+.secbox>summary,.cardac>summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:13px;font-weight:700;letter-spacing:.03em;
   color:var(--ink);display:flex;align-items:center;gap:9px;border-radius:9px}
-.secbox>summary::-webkit-details-marker{display:none}
-.secbox>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+.secbox>summary::-webkit-details-marker,.cardac>summary::-webkit-details-marker{display:none}
+.secbox>summary::before,.cardac>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
   transform:rotate(-45deg);margin-left:2px;transition:transform .15s;flex:0 0 auto}
-.secbox[open]>summary::before{transform:rotate(45deg)}
-.secbox>summary:hover{background:var(--accent-soft)}
-.secbox[open]>summary{border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
+.secbox[open]>summary::before,.cardac[open]>summary::before{transform:rotate(45deg)}
+.secbox>summary:hover,.cardac>summary:hover{background:var(--accent-soft)}
+.secbox[open]>summary,.cardac[open]>summary{border-bottom:1px solid var(--line);border-radius:9px 9px 0 0}
 .secic{padding:13px 14px 15px}
 .secic .kg{background:var(--surface)}
 .secbox .chip,.secbox input,.secbox select,.secbox textarea{background:var(--surface)}
 .secbox .chip.on{background:var(--accent-soft)}
 .basikutu{margin-top:12px}
-.cardac>summary{list-style:none;cursor:pointer;margin:0}
-.cardac>summary::-webkit-details-marker{display:none}
-.cardac>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
-  transform:rotate(-45deg);transition:transform .15s;flex:0 0 auto;margin-right:2px}
-.cardac[open]>summary::before{transform:rotate(45deg)}
-.cardac[open]>summary{margin-bottom:11px}
+.cardac{background:var(--surface-2);box-shadow:none;padding:0 14px;border-radius:9px}
+.cardac>summary{margin:0 -14px}
+.cardac[open]{padding-bottom:15px}
+.cardac[open]>summary{margin-bottom:13px}
+.cardac input,.cardac select,.cardac textarea,.cardac .chip,.cardac .kg{background:var(--surface)}
+.cardac .chip.on{background:var(--accent-soft)}
 .sechead .spacer{flex:1}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .grid .half{grid-column:span 2} .grid .full{grid-column:1/-1}
@@ -1150,7 +1150,7 @@ function card(title,id,vars){
     c.appendChild(h); c._head=h; return c;
   }
   var d=document.createElement("details"); d.className="card cardac"; d.open=secAcik(id,vars!==false);
-  var sm=document.createElement("summary"); sm.className="sechead";
+  var sm=document.createElement("summary"); sm.className="secsum";
   var st=document.createElement("span"); st.textContent=title; sm.appendChild(st);
   d.appendChild(sm); d._head=sm;
   d.addEventListener("toggle",function(){ try{ localStorage.setItem("sl_sec_"+id,d.open?"1":"0"); }catch(e){} });
