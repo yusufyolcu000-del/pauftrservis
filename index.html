@@ -220,7 +220,16 @@ details.neuro summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--
 .vw h3{font-size:11.5px;letter-spacing:.07em;color:var(--accent);font-weight:700;margin:0 0 6px}
 .vw p{margin:0;white-space:pre-wrap}
 .vw .bek{color:var(--warn);font-weight:600}
-.vw dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
+.vw dl{margin:0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:4px 14px}
+.vw dt,.vw dd{overflow-wrap:anywhere;min-width:0}
+.vw dt.tek{grid-column:1/-1;color:var(--ink);margin-top:3px}
+@media (max-width:760px){
+  .vw dl{grid-template-columns:1fr;gap:0}
+  .vw dt{margin-top:10px;font-size:13px}
+  .vw dt:first-child{margin-top:0}
+  .vw dt.tek{margin-top:10px;font-size:16px}
+  .vw dd{margin-top:1px}
+}
 .vw dt{color:var(--ink-3);font-size:14.5px}
 .vw dd{margin:0}
 .recbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
@@ -2346,8 +2355,13 @@ function renderVizit(keep){
     var dl=document.createElement("dl");
     var KS={"VAS":"VAS","FAS":"FAS","ROM":"ROM","DTR":"DTR","GÜNLÜK YAŞAM AKTİVİTELERİ":"GYA","MKF SIKMA":"MKF sıkma","KAS GÜCÜ":"Kas gücü"};
     ms.forEach(function(x){
-      var dt=document.createElement("dt"); dt.textContent=KS[x[0]]||(x[0].charAt(0)+x[0].slice(1).toLocaleLowerCase("tr"));
-      var dd=document.createElement("dd"); dd.textContent=x[1]||"✓";
+      var ad=KS[x[0]]||(x[0].charAt(0)+x[0].slice(1).toLocaleLowerCase("tr"));
+      if(!normv(x[1])){
+        var tek=document.createElement("dt"); tek.className="tek"; tek.textContent="✓ "+ad;
+        dl.appendChild(tek); return;
+      }
+      var dt=document.createElement("dt"); dt.textContent=ad;
+      var dd=document.createElement("dd"); dd.textContent=x[1];
       dl.appendChild(dt); dl.appendChild(dd);
     });
     s.appendChild(dl); w.appendChild(s);
