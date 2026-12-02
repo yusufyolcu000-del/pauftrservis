@@ -219,6 +219,10 @@ details.neuro summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--
 .kgcells{display:flex;gap:6px;flex-wrap:wrap}
 .kgcell{display:flex;flex-direction:column;gap:2px;margin:0;font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:.02em}
 .kgcell select{width:74px;padding:6px 8px}
+.kgcell.rom input{width:74px;padding:6px 8px;text-align:center}
+.kgcell.rom.weak input{border-color:var(--ink-2);font-weight:700}
+.kgcell.rom.changed input{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.kgname .idel{margin-left:8px;font-weight:400}
 .kgcell.weak select{border-color:var(--ink-2);font-weight:700}
 .kgcell.changed select,.changed input,.changed select,.changed textarea{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
 .prevhint{font-size:12px;color:var(--warn);margin-top:3px;white-space:pre-wrap}
@@ -431,13 +435,13 @@ var VARYOK  = ["","Var","Yok"];
 
 /* kopyalama ve vizit özeti için muayene sırası */
 var MUAYENE = [
-  ["bilinc","BİLİNÇ"],["_idrar","İDRAR"],["gaita","GAİTA"],["_vas","VAS"],["eha","ROM"],["kas","KAS GÜCÜ"],["_kg",""],
+  ["bilinc","BİLİNÇ"],["_idrar","İDRAR"],["gaita","GAİTA"],["_vas","VAS"],["eha","ROM"],["_rom",""],["kas","KAS GÜCÜ"],["_kg",""],
   ["ozel_test",""],["_refleks","REFLEKS"],["duyu","DUYU"],["spastisite","SPASTİSİTE"],["brunnstrom","BRUNNSTROM"],
   ["_oturma","OTURMA DENGESİ"],["mkf","MKF SIKMA"],["basi","BASI YARASI"],["fas","FAS"],["fonk","FONKSİYONEL DURUM"],
   ["_gya","GÜNLÜK YAŞAM AKTİVİTELERİ"],["diger","DİĞER"]
 ];
 /* bir değerlendirme kaydındaki alanlar (başvuru ve her hafta aynı yapıda) */
-var MKEYS=["bilinc","idrar","tak","gaita","vas_ist","vas_har","vas_gece","eha","kas","kg","ozel_test","dtr","babinski","hoffmann","duyu",
+var MKEYS=["bilinc","idrar","tak","gaita","vas_ist","vas_har","vas_gece","eha","rom","kas","kg","ozel_test","dtr","babinski","hoffmann","duyu",
   "spastisite","brunnstrom","oturma_kisa","oturma_uzun","mkf","basi","fas","fonk","gya","gya_not","diger"];
 var LBL={bilinc:"Bilinç",idrar:"İdrar",tak:"TAK sıklığı",gaita:"Gaita",vas_ist:"VAS istirahat",vas_har:"VAS hareket",vas_gece:"VAS gece",eha:"ROM",
   kas:"Kas gücü",dtr:"DTR",babinski:"Babinski",hoffmann:"Hoffmann",duyu:"Duyu",spastisite:"Spastisite",brunnstrom:"Brunnstrom",
@@ -455,6 +459,22 @@ var KG_SEG=[
   ["basparmak","Başparmak",["DORSFL","PLANTARF"],"BAŞPARMAK"]
 ];
 var MRC=["0","1","2","3","3+","4-","4","4+","5"];
+/* normal eklem hareket açıklığı değerleri */
+var ROM_SEG=[
+  ["omuz","Omuz",[["FLEKS","180"],["EKS","45"],["ABD","180"],["ADD","45"],["İÇ ROT","90"],["DIŞ ROT","90"]],"OMUZ"],
+  ["dirsek","Dirsek",[["FLEKS","135"],["EKS","0"],["PRON","90"],["SUPİN","90"]],"DİRSEK"],
+  ["elbilek","El bileği",[["DORSFL","70"],["PALMARF","80"],["ULNAR DEV","30"],["RADİAL DEV","20"]],"EL BİLEĞİ"],
+  ["elbas","El başparmak",[["MKF FLEKS","50"],["MKF EKS","0"],["İF FLEKS","90"],["İF EKS","20"],["ABD","70"],["ADD","0"]],"EL BAŞ PARMAK"],
+  ["elparmak","El parmakları",[["MKF FLEKS","90"],["MKF EKS","45"],["PİF FLEKS","100"],["PİF EKS","0"],["DİF FLEKS","90"],["DİF EKS","10"]],"EL PARMAKLAR"],
+  ["kalca","Kalça",[["FLEKS","120"],["EKS","-30"],["ABD","30-50"],["ADD","20"],["İÇ ROT","30-40"],["DIŞ ROT","40-50"]],"KALÇA"],
+  ["diz","Diz",[["FLEKS","135"],["EKST","0"]],"DİZ"],
+  ["ayak","Ayak",[["DORSFL","20"],["PLANTARF","50"],["EVERS","12"],["İNV","35"]],"AYAK"],
+  ["ayakbas","Ayak başparmak",[["MTF FLEKS","50"],["MTF EKS","80"],["İF FLEKS","80"],["İF EKS","10"]],"AYAK BAŞ PARMAK"],
+  ["ayakparmak","Ayak parmakları",[["MTF FLEKS","90"],["MTF EKS","90"],["PİF FLEKS","90"],["PİF EKS","0"],["DİF FLEKS","30"],["DİF EKS","10"]],"AYAK PARMAKLAR"]
+];
+/* taraf ayrımı olmayan bölgeler */
+var ROM_ORTA=[["bel","Bel",[["FLEKS","60"],["EKS","25"],["SAĞ LAT FLEKS","25"],["SOL LAT FLEKS","25"]],"BEL"]];
+function romSeg(k){ var t=null; ROM_SEG.concat(ROM_ORTA).forEach(function(x){ if(x[0]===k) t=x; }); return t; }
 var TPL={
   bel:{ad:"Bel",base:{eha:"Açık, ROM sonu ağrılı",kas:"Tam",dtr:"Doğal",duyu:"Duyu defisiti yok"},
     tests:["PVAS: +/+","DBK: -/-","FEMORAL SİNİR GERME: -/-","SAKROİLİAK KOMPRESYON TESTİ: -/-","HAMSTRİNG KISALIĞI: -/-","MENNEL: -/-","FABER: -/-","FADIR: -/-"]},
@@ -702,6 +722,20 @@ function kgPairs(rec){
   });
   return out;
 }
+function romPairs(rec){
+  var out=[], rm=(rec&&rec.rom)||{};
+  ROM_ORTA.forEach(function(sg){
+    var v=rm["orta_"+sg[0]]; if(!v) return;
+    out.push([sg[3],sg[2].map(function(m){ return m[0]+" "+(v[m[0]]||m[1]); }).join(", "),"sp"]);
+  });
+  SIDES.forEach(function(sd){
+    ROM_SEG.forEach(function(sg){
+      var v=rm[sd[0]+"_"+sg[0]]; if(!v) return;
+      out.push([sd[2]+" "+sg[3],sg[2].map(function(m){ return m[0]+" "+(v[m[0]]||m[1]); }).join(", "),"sp"]);
+    });
+  });
+  return out;
+}
 /* bir kaydı [etiket, değer] satırlarına aç (gelişim tablosu için) */
 function flatRec(r){
   var out=[];
@@ -710,6 +744,14 @@ function flatRec(r){
       var kg=r.kg||{};
       SIDES.forEach(function(sd){ KG_SEG.forEach(function(sg){ var v=kg[sd[0]+"_"+sg[0]]; if(!v) return;
         sg[2].forEach(function(m){ out.push([sd[1]+" "+sg[1].toLocaleLowerCase("tr")+" "+m,(v[m]||"5")+"/5"]); }); }); });
+      return;
+    }
+    if(k==="rom"){
+      var rm=r.rom||{};
+      ROM_ORTA.forEach(function(sg){ var v=rm["orta_"+sg[0]]; if(!v) return;
+        sg[2].forEach(function(m){ out.push([sg[1]+" "+m[0],normv(v[m[0]]||m[1])]); }); });
+      SIDES.forEach(function(sd){ ROM_SEG.forEach(function(sg){ var v=rm[sd[0]+"_"+sg[0]]; if(!v) return;
+        sg[2].forEach(function(m){ out.push([sd[1]+" "+sg[1].toLocaleLowerCase("tr")+" "+m[0],normv(v[m[0]]||m[1])]); }); }); });
       return;
     }
     if(k==="ozel_test"){ var lm=lineMap(r.ozel_test); lm.o.forEach(function(x){ out.push([x,lm.m[x]]); }); return; }
@@ -1097,6 +1139,74 @@ function comboUI(el,list){
   yenile();
   return box;
 }
+function romBlock(rec,prev){
+  if(!rec.rom||typeof rec.rom!=="object") rec.rom={};
+  var box=document.createElement("div"); box.className="kg";
+  var h=document.createElement("div"); h.className="kghead"; h.textContent="Eklem hareket açıklığı — bölge seç, normal değerler hazır gelir";
+  box.appendChild(h);
+  var ekle=function(key,sg){ var o={}; sg[2].forEach(function(m){ o[m[0]]=m[1]; }); rec.rom[key]=o; };
+  var cipSatir=function(etiket,onek,liste){
+    var row=document.createElement("div"); row.className="kgchips";
+    var l=document.createElement("span"); l.className="tpllbl"; l.textContent=etiket; row.appendChild(l);
+    liste.forEach(function(sg){
+      var key=onek+"_"+sg[0], on=!!rec.rom[key];
+      var b=document.createElement("button"); b.type="button"; b.className="chip sm"+(on?" on":""); b.textContent=sg[1];
+      b.onclick=function(){
+        if(rec.rom[key]){
+          var degisik=sg[2].some(function(m){ return normv(rec.rom[key][m[0]])!==m[1]; });
+          if(degisik && !confirm(etiket+" "+sg[1].toLocaleLowerCase("tr")+" ROM kaldırılsın mı?")) return;
+          delete rec.rom[key];
+        }else ekle(key,sg);
+        queueSave(true); renderEditor(true);
+      };
+      row.appendChild(b);
+    });
+    if(liste.length>1){
+      var all=document.createElement("button"); all.type="button"; all.className="chip sm ghost"; all.textContent="Tümü";
+      all.onclick=function(){ liste.forEach(function(sg){ var key=onek+"_"+sg[0]; if(!rec.rom[key]) ekle(key,sg); }); queueSave(true); renderEditor(true); };
+      row.appendChild(all);
+    }
+    box.appendChild(row);
+  };
+  cipSatir("Gövde","orta",ROM_ORTA);
+  SIDES.forEach(function(sd){ cipSatir(sd[1],sd[0],ROM_SEG); });
+
+  var satirCiz=function(key,ad,sg){
+    if(!rec.rom[key]) return;
+    var row=document.createElement("div"); row.className="kgrow";
+    var nm=document.createElement("div"); nm.className="kgname"; nm.textContent=ad;
+    var sf=document.createElement("button"); sf.type="button"; sf.className="idel"; sf.textContent="Normale dön";
+    sf.onclick=function(){ ekle(key,sg); queueSave(true); renderEditor(true); };
+    nm.appendChild(sf); row.appendChild(nm);
+    var cells=document.createElement("div"); cells.className="kgcells";
+    var ph=document.createElement("div"); ph.className="prevhint";
+    var pk=(prev&&prev.rom&&prev.rom[key])||null;
+    var hintUpd=function(){
+      if(!pk){ ph.textContent=""; return; }
+      var f=sg[2].filter(function(m){ return normv(pk[m[0]]||m[1])!==normv(rec.rom[key][m[0]]||m[1]); })
+                 .map(function(m){ return m[0]+" "+(pk[m[0]]||m[1]); });
+      ph.textContent=f.length?"Önceki: "+f.join(" · "):"";
+    };
+    sg[2].forEach(function(m){
+      var c=document.createElement("label"); c.className="kgcell rom";
+      var t=document.createElement("span"); t.textContent=m[0];
+      var inp=document.createElement("input"); inp.type="text"; inp.value=rec.rom[key][m[0]]||"";
+      inp.setAttribute("data-rom",key+"|"+m[0]);
+      var mark=function(){
+        c.classList.toggle("changed", !!pk && normv(pk[m[0]]||m[1])!==normv(inp.value));
+        c.classList.toggle("weak", normv(inp.value)!==m[1]);
+      };
+      mark();
+      inp.addEventListener("input",function(){ rec.rom[key][m[0]]=inp.value; mark(); hintUpd(); queueSave(); });
+      c.appendChild(t); c.appendChild(inp); cells.appendChild(c);
+    });
+    row.appendChild(cells); row.appendChild(ph); hintUpd();
+    box.appendChild(row);
+  };
+  ROM_ORTA.forEach(function(sg){ satirCiz("orta_"+sg[0],sg[1],sg); });
+  SIDES.forEach(function(sd){ ROM_SEG.forEach(function(sg){ satirCiz(sd[0]+"_"+sg[0],sd[1]+" "+sg[1].toLocaleLowerCase("tr"),sg); }); });
+  return box;
+}
 function kgBlock(rec,prev){
   if(!rec.kg||typeof rec.kg!=="object") rec.kg={};
   var box=document.createElement("div"); box.className="kg";
@@ -1424,6 +1534,7 @@ function renderEditor(keepScroll){
   g5.appendChild(field("ROM","eha","textarea",M({cls:"half",rows:2,ph:"Açık, ROM sonu ağrılı"})));
   g5.appendChild(field("Kas gücü (genel)","kas","textarea",M({cls:"half",rows:2,ph:"Tam / Harici tam 5/5"})));
   c3.appendChild(g5);
+  c3.appendChild(romBlock(rec,prev));
   c3.appendChild(kgBlock(rec,prev));
 
   var g5b=grid(); g5b.style.marginTop="10px";
@@ -1538,6 +1649,7 @@ function muayeneSatirlari(a){
   a=a||{}; var out=[];
   MUAYENE.forEach(function(m){
     var k=m[0], lab=m[1], v="";
+    if(k==="_rom"){ romPairs(a).forEach(function(p){ out.push(p); }); return; }
     if(k==="_kg"){ kgPairs(a).forEach(function(p){ out.push(p); }); return; }
     if(k==="ozel_test"){
       String(a.ozel_test||"").split("\n").forEach(function(line){
