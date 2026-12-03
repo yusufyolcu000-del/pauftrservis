@@ -207,6 +207,15 @@ label:empty{display:none}
 .plan-dot-l.k{background:var(--kadin);border-color:var(--kadin)}
 .plan-dot-l.e{background:var(--erkek);border-color:var(--erkek)}
 .plan-dot-l.bos{background:transparent;border-color:var(--accent)}
+.odahasta{display:block;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;
+  padding:11px 13px;margin-bottom:8px;cursor:pointer}
+.odahasta:hover{background:var(--accent-soft);border-color:var(--accent)}
+.odahasta .l1{display:flex;align-items:baseline;gap:10px}
+.odahasta .l2{font-size:14px;color:var(--ink-2);margin-top:3px}
+.odahasta .l3{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.odabos{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px dashed var(--line-2);
+  border-radius:9px;padding:10px 13px;margin-bottom:8px;color:var(--ink-3);font-size:14.5px}
+#odaIc{max-height:62vh;overflow:auto}
 .plan-dis{margin-top:18px;border:1px solid var(--line);border-radius:9px;padding:11px 12px;display:flex;flex-wrap:wrap;gap:7px}
 .plan-dis .kghead{width:100%;margin:0 0 4px}
 @media (max-width:520px){ .plan{padding:10px 6px 24px} .plan-lgn{font-size:13.5px;gap:14px} }
@@ -466,6 +475,13 @@ details.neuro summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--
   <div class="vtop"><span id="viewDate"></span><div class="spacer"></div>
     <button class="btn sm danger" id="viewDel">Sil</button><button class="btn sm" id="viewClose">Kapat</button></div>
   <div class="vimg"><img id="viewImg" alt="Fotoğraf"></div>
+</div>
+
+<div class="sheet" id="odaSheet">
+  <div class="box">
+    <div class="sechead"><span id="odaBaslik"></span><div class="spacer"></div><button class="btn sm" id="odaKapat">Kapat</button></div>
+    <div id="odaIc"></div>
+  </div>
 </div>
 
 <div class="sheet" id="menuSheet">
@@ -1714,7 +1730,43 @@ function sektor(cx,cy,ri,ro,a1,a2){
          "L"+p3[0].toFixed(1)+" "+p3[1].toFixed(1)+
          "A"+ri+" "+ri+" 0 "+buyuk+" 0 "+p4[0].toFixed(1)+" "+p4[1].toFixed(1)+"Z";
 }
-function planAc(n){ planGeri=true; open(n.id); }
+function planAc(n){ $("odaSheet").classList.remove("on"); planGeri=true; open(n.id); }
+function odaKarti(oda){
+  var v=planVeri(), h=v.harita[oda]; if(!h||!h.yatak) return;
+  $("odaBaslik").textContent=oda+". oda";
+  var ic=$("odaIc"); ic.innerHTML="";
+  h.slot.forEach(function(n,k){
+    var yno=oda+(h.yatak>1?"-"+(k+1):"");
+    if(n){
+      var b=document.createElement("button"); b.type="button"; b.className="odahasta";
+      var l1=document.createElement("div"); l1.className="l1";
+      var o=document.createElement("span"); o.className="oda"+(n.cinsiyet==="K"?" k":(n.cinsiyet==="E"?" e":"")); o.textContent=yno;
+      var kim=document.createElement("span"); kim.className="kim";
+      kim.textContent=[n.hasta_kodu,(n.yas?n.yas+" yaş":"")].filter(Boolean).join("  ")+(n.cinsiyet?(n.cinsiyet==="K"?"  Kadın":"  Erkek"):"");
+      var g=document.createElement("span"); g.className="gun"; g.textContent=gunTxt(n);
+      l1.appendChild(o); l1.appendChild(kim); l1.appendChild(g);
+      var l2=document.createElement("div"); l2.className="l2";
+      l2.textContent=[n.tani||"—",seansTxt(n)].filter(Boolean).join("  ·  ");
+      b.appendChild(l1); b.appendChild(l2);
+      var bi=bekleyen(n), bk=bekKons(n);
+      if(bi||bk){
+        var l3=document.createElement("div"); l3.className="l3";
+        if(bi){ var t1=document.createElement("span"); t1.className="tag bek"; t1.textContent=bi+" iş"; l3.appendChild(t1); }
+        if(bk){ var t2=document.createElement("span"); t2.className="tag bek"; t2.textContent=bk+" konsültasyon bekliyor"; l3.appendChild(t2); }
+        b.appendChild(l3);
+      }
+      b.onclick=function(){ planAc(n); };
+      ic.appendChild(b);
+    }else{
+      var e=document.createElement("div"); e.className="odabos";
+      var t=document.createElement("span"); t.textContent=yno+" · boş yatak";
+      var yb=document.createElement("button"); yb.className="btn sm"; yb.textContent="Yeni hasta";
+      yb.onclick=function(){ $("odaSheet").classList.remove("on"); yeniHasta(yno); };
+      e.appendChild(t); e.appendChild(yb); ic.appendChild(e);
+    }
+  });
+  $("odaSheet").classList.add("on");
+}
 function planCiz(){
   var v=planVeri(), kok=document.createElement("div"); kok.className="plan";
   var CX=280, CY=286, RO=244, RI=178, RL=211, RD=156, ADIM=16, YAY=14.4;
@@ -1738,11 +1790,11 @@ function planCiz(){
     var bek=0;
     h.slot.forEach(function(n,k){
       if(n) bek+=bekleyen(n)+bekKons(n);
-      var aOf=(h.yatak===1)?0:(k-(h.yatak-1)/2)*5.6;
+      var aOf=(h.yatak===1)?0:(k-(h.yatak-1)/2)*9.2;
       var dp=kutup(CX,CY,RD,aci+aOf);
       var sinif="plan-dot "+(n?((n.cinsiyet==="K")?"k":(n.cinsiyet==="E"?"e":"yok")):"bos");
-      var c=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:9,class:sinif});
-      var hit=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:16,class:"plan-hit"});
+      var c=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:8.5,class:sinif});
+      var hit=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:13,class:"plan-hit"});
       if(n){
         dolu++;
         var bas=(n.oda||oda)+"  "+(n.hasta_kodu||"")+(n.yas?" "+n.yas:"")+(n.cinsiyet?"/"+n.cinsiyet:"")+(n.tani?"\n"+n.tani:"");
@@ -1767,10 +1819,10 @@ function planCiz(){
       bt.textContent=bek; g.appendChild(bt);
     }
     if(!ozelOda){
-      yol.style.cursor="pointer";
-      yol.addEventListener("click",function(){
-        var ilk=h.slot.filter(Boolean)[0]; if(ilk) planAc(ilk);
-      });
+      yol.style.cursor="pointer"; t.style.cursor="pointer";
+      var ac=function(){ odaKarti(oda); };
+      yol.addEventListener("click",ac); t.addEventListener("click",ac);
+      var ttlO=sv("title",{}); ttlO.textContent=oda+". oda"; yol.appendChild(ttlO);
     }
     svg.appendChild(g);
   });
@@ -2612,6 +2664,7 @@ $("vEdit").onclick=function(){ var n=vizitList()[vizitIdx]; if(!n) return; $("vi
 })();
 document.addEventListener("keydown",function(e){
   if($("viewer").classList.contains("on")){ if(e.key==="Escape") $("viewer").classList.remove("on"); return; }
+  if(e.key==="Escape" && $("odaSheet").classList.contains("on")){ $("odaSheet").classList.remove("on"); return; }
   if($("vizit").classList.contains("on")){
     var ae=document.activeElement; if(ae && /^(TEXTAREA|INPUT)$/.test(ae.tagName)){ if(e.key==="Escape") ae.blur(); return; }
     if(e.key==="ArrowRight") $("vNext").click();
@@ -2636,6 +2689,8 @@ $("menu").onclick=function(){ $("menuSheet").classList.add("on"); };
 $("viewClose").onclick=function(){ $("viewer").classList.remove("on"); };
 $("viewImg").onclick=function(){ this.classList.toggle("zoom"); };
 $("menuClose").onclick=function(){ $("menuSheet").classList.remove("on"); };
+$("odaKapat").onclick=function(){ $("odaSheet").classList.remove("on"); };
+$("odaSheet").addEventListener("click",function(e){ if(e.target.id==="odaSheet") $("odaSheet").classList.remove("on"); });
 $("menuSheet").addEventListener("click",function(e){ if(e.target.id==="menuSheet") $("menuSheet").classList.remove("on"); });
 $("sheet").addEventListener("click",function(e){ if(e.target.id==="sheet") $("sheet").classList.remove("on"); });
 $("logout").onclick=function(){
