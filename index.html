@@ -1769,7 +1769,7 @@ function odaKarti(oda){
 }
 function planCiz(){
   var v=planVeri(), kok=document.createElement("div"); kok.className="plan";
-  var CX=280, CY=286, RO=244, RI=178, RL=211, RD=156, ADIM=16, YAY=14.4;
+  var CX=280, CY=286, RO=246, RI=166, RL=222, RD=188, RB=256, ADIM=16, YAY=13.2;
   var svg=sv("svg",{viewBox:"0 0 560 560",class:"plansvg"});
   var dolu=0, acikGorev=0;
 
@@ -1779,22 +1779,22 @@ function planCiz(){
     var yol=sv("path",{d:sektor(CX,CY,RI,RO,aci-YAY/2,aci+YAY/2),class:"plan-seg"+(ozelOda?" ozel":"")});
     g.appendChild(yol);
 
-    var lp=kutup(CX,CY,ozelOda?RL-6:RL,aci);
-    var t=sv("text",{x:lp[0].toFixed(1),y:(lp[1]+(ozelOda?0:5)).toFixed(1),class:"plan-lbl"+(ozelOda?" ozel":"")});
+    var lp=kutup(CX,CY,ozelOda?206:RL,aci);
+    var t=sv("text",{x:lp[0].toFixed(1),y:(lp[1]+(ozelOda?-6:0)).toFixed(1),class:"plan-lbl"+(ozelOda?" ozel":"")});
     t.textContent=oda; g.appendChild(t);
     if(h.ozel){
-      var t2=sv("text",{x:lp[0].toFixed(1),y:(lp[1]+17).toFixed(1),class:"plan-sub"});
+      var t2=sv("text",{x:lp[0].toFixed(1),y:(lp[1]+11).toFixed(1),class:"plan-sub"});
       t2.textContent=h.ozel; g.appendChild(t2);
     }
 
     var bek=0;
     h.slot.forEach(function(n,k){
       if(n) bek+=bekleyen(n)+bekKons(n);
-      var aOf=(h.yatak===1)?0:(k-(h.yatak-1)/2)*9.2;
+      var aOf=(h.yatak===1)?0:(k-(h.yatak-1)/2)*6.6;
       var dp=kutup(CX,CY,RD,aci+aOf);
       var sinif="plan-dot "+(n?((n.cinsiyet==="K")?"k":(n.cinsiyet==="E"?"e":"yok")):"bos");
-      var c=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:8.5,class:sinif});
-      var hit=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:13,class:"plan-hit"});
+      var c=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:7,class:sinif});
+      var hit=sv("circle",{cx:dp[0].toFixed(1),cy:dp[1].toFixed(1),r:10,class:"plan-hit"});
       if(n){
         dolu++;
         var bas=(n.oda||oda)+"  "+(n.hasta_kodu||"")+(n.yas?" "+n.yas:"")+(n.cinsiyet?"/"+n.cinsiyet:"")+(n.tani?"\n"+n.tani:"");
@@ -1813,7 +1813,7 @@ function planCiz(){
     acikGorev+=bek;
 
     if(bek){
-      var bp=kutup(CX,CY,RO-2,aci+YAY/2-1.6);
+      var bp=kutup(CX,CY,RB,aci);
       g.appendChild(sv("circle",{cx:bp[0].toFixed(1),cy:bp[1].toFixed(1),r:11,class:"plan-badge"}));
       var bt=sv("text",{x:bp[0].toFixed(1),y:(bp[1]+4).toFixed(1),class:"plan-badge-t"});
       bt.textContent=bek; g.appendChild(bt);
